@@ -775,10 +775,18 @@ namespace Diva2.Services.Managers.Platby
         public WaitingListPromotionResult? PromoteFirstWaitingListCustomer(int lessonId, int? freedPosition = null)
         {
             using var transaction = dbContext.Database.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
-            var next = dbContext.Set<LekceUser>()
-                .Where(x => x.LekceId == lessonId && x.Aktivni && x.NahradnikJa)
-                .OrderBy(x => x.Poradi)
-                .FirstOrDefault();
+            var lesson = dbContext.Set<Lekce>().AsNoTracking().First(x => x.Id == lessonId);
+
+            // Vola se az po odebrani platne rezervace. Novy ucastnik je ten, kdo je mezi aktivnimi
+            // na miste posledniho platneho - pred odebranim byl prvni nahradnik. Podle priznaku
+            // NahradnikJa se nevybira, po zmene kapacity lekce nemusi odpovidat.
+            var next = lesson.PocetMist > 0
+                ? dbContext.Set<LekceUser>()
+                    .Where(x => x.LekceId == lessonId && x.Aktivni)
+                    .OrderBy(x => x.Poradi)
+                    .Skip(lesson.PocetMist - 1)
+                    .FirstOrDefault()
+                : null;
             if (next is null)
             {
                 transaction.Commit();
@@ -790,7 +798,6 @@ namespace Diva2.Services.Managers.Platby
             {
                 next.Poradi = freedPosition.Value;
             }
-            var lesson = dbContext.Set<Lekce>().AsNoTracking().First(x => x.Id == lessonId);
             var notification = dbContext.UserNotifications.FirstOrDefault(x =>
                 x.LessonId == lessonId && x.UserId == next.UserId && x.Type == NotificationType.WaitingListPromoted);
             if (notification is null)
@@ -828,7 +835,55 @@ namespace Diva2.Services.Managers.Platby
             dbContext.SaveChanges();
             transaction.Commit();
             ClearObjednaneLekceUzivatele(next.UserId);
-            return new WaitingListPromotionResult(next.UserId, notification.Id);
+            return new WaitingListPromotionResult(next.UserId, notification.Id, next.Device);
+        }
+
+        public bool RemoveReservation(LekceUser obj)
+        {
+            using var transaction = dbContext.Database.BeginTransaction(System.Data.IsolationLevel.ReadCommitted);
+
+            // Smazani rozhoduje, kdo odhlaseni provede - pri dvojkliku smaze radek jen jeden pozadavek.
+            var deleted = dbContext.Set<LekceUser>()
+                .Where(x => x.Id == obj.Id)
+                .ExecuteDelete();
+            if (deleted == 0)
+            {
+                transaction.Rollback();
+                return false;
+            }
+
+            // Posun primo v DB, ne z drive nactenych hodnot - neprepise soubezne zmeny jinych pozadavku.
+            dbContext.Set<LekceUser>()
+                .Where(x => x.LekceId == obj.LekceId && x.Poradi > obj.Poradi)
+                .ExecuteUpdate(s => s.SetProperty(x => x.Poradi, x => x.Poradi - 1));
+
+            transaction.Commit();
+
+            dbContext.Entry(obj).State = EntityState.Detached;
+            foreach (var entry in dbContext.ChangeTracker.Entries<LekceUser>()
+                .Where(e => e.Entity.LekceId == obj.LekceId && e.State != EntityState.Detached)
+                .ToList())
+            {
+                entry.Reload();
+            }
+
+            ClearObjednaneLekceUzivatele(obj.UserId);
+            return true;
+        }
+
+        public bool DeactivateReservation(LekceUser obj)
+        {
+            var updated = dbContext.Set<LekceUser>()
+                .Where(x => x.Id == obj.Id && x.Aktivni)
+                .ExecuteUpdate(s => s.SetProperty(x => x.Aktivni, false));
+            if (updated == 0)
+            {
+                return false;
+            }
+
+            dbContext.Entry(obj).Reload();
+            ClearObjednaneLekceUzivatele(obj.UserId);
+            return true;
         }
 
         public UserZbytekKreditCas GetUserCreditsTimeById(int id)

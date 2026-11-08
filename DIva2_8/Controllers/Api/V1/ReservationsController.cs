@@ -251,7 +251,7 @@ public sealed class ReservationsController : ControllerBase
         }
 
         var logoutTime = DateTime.Now;
-        var removedWasValid = reservation.Poradi <= lesson.PocetMist;
+        var removedWasValid = reservations.Count(item => item.Id != reservation.Id && item.Poradi < reservation.Poradi) < lesson.PocetMist;
         var logoutLog = new UserLekceLogOut
         {
             ProvedlId = userId,
@@ -261,25 +261,22 @@ public sealed class ReservationsController : ControllerBase
             PocetZakazniku = reservations.Count,
             PocetMist = lesson.PocetMist,
             ExistujeNahradnik = reservations.Count > lesson.PocetMist,
-            JePlatny = reservation.Poradi <= lesson.PocetMist,
+            JePlatny = removedWasValid,
             Ts = logoutTime
         };
 
-        if (canOffer)
+        // Uspeje jen jeden pozadavek, opakovane odeslani z aplikace uz nic nezmeni.
+        var removed = canOffer
+            ? reservationService.DeactivateReservation(reservation)
+            : reservationService.RemoveReservation(reservation);
+        if (!removed)
         {
-            reservation.Aktivni = false;
-            reservationService.Update(reservation);
+            return Conflict(Failure("Z hodiny už jste odhlášeni."));
         }
-        else
+
+        if (!canOffer)
         {
             reservations.Remove(reservation);
-            reservationService.Delete(reservation);
-            foreach (var remainingReservation in reservations.Where(item => item.Poradi > reservation.Poradi))
-            {
-                remainingReservation.Poradi--;
-            }
-
-            reservationService.Update(reservations);
         }
 
         reservationService.ClearObjednaneLekceUzivatele(userId);

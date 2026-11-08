@@ -17,6 +17,16 @@ builder.Services.AddControllersWithViews();
 // config
 builder.Configuration.AddJsonFile("appsubdomain.json", optional: false, reloadOnChange: true);
 
+// testovaci SMS ucet - jen pri vyvoji, nastavuje se v User Secrets (sekce "SmsTest")
+if (builder.Environment.IsDevelopment())
+{
+    var smsTest = builder.Configuration.GetSection("SmsTest").Get<Diva2Web.Models.Helpers.SmsTestOptions>();
+    if (!string.IsNullOrEmpty(smsTest?.Login) && !string.IsNullOrEmpty(smsTest.Password) && !string.IsNullOrEmpty(smsTest.Number))
+    {
+        Diva2Web.Models.Helpers.SmsBranaClient.Test = smsTest;
+    }
+}
+
 // services
 builder.Services.AddSingleton<IHttpContextAccessor, HttpContextAccessor>();
 builder.Services.AddScoped<IDomainService, DomainService>();

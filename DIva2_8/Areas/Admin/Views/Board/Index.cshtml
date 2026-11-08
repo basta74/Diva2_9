@@ -650,6 +650,11 @@
                 var kont = that.closest('tr').data("kont");
 
                 if (type == "del") {
+                    // jen jeden pozadavek na odhlaseni
+                    if (that.prop('disabled')) {
+                        return;
+                    }
+                    that.prop('disabled', true);
                     $.ajax({
                         method: "POST",
                         url: "/Admin/Api/LessonRemoveFrom",
@@ -660,6 +665,8 @@
                         if (data.status == true) {
                            loadLessonUsers();
                         }
+                    }).always(function () {
+                        that.prop('disabled', false);
                     });
                 }
 

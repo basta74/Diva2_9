@@ -21,7 +21,7 @@
             @Model.User.CeleJmeno
         </a>
         <div class="dropdown-menu">
-            <a class="dropdown-item" href="moje-data">Moje data</a>
+            <a class="dropdown-item" href="/Home/mydata">Moje data</a>
             <a class="dropdown-item" href="/Account/Detail">Detail</a>
             <hr class="dropdown-divider">
             <a class="dropdown-item" href="/Account/Logout">Odhlásit</a>
@@ -31,7 +31,7 @@
     </div>
 
     <span style="color: #4d4747">
-        kredit neomezený: <b>@kr</b>
+        kr: <b>@kr</b>
     </span>
     @if (Model.GetIniPobBool("kreditCasovy"))
     {
@@ -45,7 +45,14 @@
             int co = @krCas.Sum(d => d.Kredit);
             if (co > 0)
             {
-                <span style="color: #4d4747"> časový <b>@co</b></span>
+                var krc = krCas.FirstOrDefault();
+                var str = "Neaktivováno";
+                if (krc.Aktivni)
+                {
+                    str = @krc.PlatnostDo.ToString("dd.MM.yyyy");
+                } 
+
+                <span style="color: #4d4747"> / kč: <b>@co</b> @str</span>
             }
         }
     }

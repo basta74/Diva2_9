@@ -540,6 +540,7 @@ namespace Web.Controllers
         [ValidateAntiForgeryToken]
         public IActionResult DetailEdit(UserModel model)
         {
+            SetMainPageValues();
             if (!aa.User.Id.HasValue)
             {
                 return Unauthorized();

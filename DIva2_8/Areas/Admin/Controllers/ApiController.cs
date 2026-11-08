@@ -426,6 +426,12 @@ namespace Diva2Web.Areas.Admin.Controllers
                     break;
                 }
 
+                if (m.Akce != "del" && m.Akce != "nab")
+                {
+                    resp.Messages.Add(new JsonMessage() { Text = "Neznama akce" });
+                    break;
+                }
+
                 resp.LekceId = m.AktId;
 
                 var objs = objServ.GetByLekce(m.AktId, false);
@@ -438,10 +444,14 @@ namespace Diva2Web.Areas.Admin.Controllers
                     break;
                 }
 
-                if (m.UserId == 0)
+                // odhlasit jineho zakaznika smi jen obsluha
+                if (obj1.UserId != aa.User.Id.Value && !aa.User.HasRule("spin_view"))
                 {
-                    m.UserId = obj1.UserId;
+                    resp.Messages.Add(new JsonMessage() { Text = "nelze odebrat" });
+                    break;
                 }
+
+                m.UserId = obj1.UserId;
 
                 var lek = lekceServ.GetById(m.AktId);
 
@@ -453,8 +463,6 @@ namespace Diva2Web.Areas.Admin.Controllers
 
                 resp.Lekce = lek;
 
-                User8 u = null;
-
                 UserLekceChange ch = new UserLekceChange()
                 {
                     LekceId = lek.Id,
@@ -465,128 +473,35 @@ namespace Diva2Web.Areas.Admin.Controllers
 
                 };
 
+                // poradi mezi aktivnimi - neaktivni (nabidnuta) mista se nepocitaji
+                var aktivnichPred = objs.Count(d => d.Aktivni && d.Id != obj1.Id && d.Poradi < obj1.Poradi);
+
                 UserLekceLogOut chl = new UserLekceLogOut(ch)
                 {
 
                     Poradi = obj1.Poradi,
                     PocetZakazniku = objs.Count(),
-                    PocetMist = lek.PocetMist
+                    PocetMist = lek.PocetMist,
+                    ExistujeNahradnik = objs.Count(d => d.Aktivni) > lek.PocetMist
 
                 };
+                chl.JePlatny = chl.ExistujeNahradnik && obj1.Aktivni && aktivnichPred < lek.PocetMist;
 
-                SmsContent sms = null;
+                // Nejdriv ulozit odhlaseni. Uspeje jen jeden pozadavek - pri dvojkliku nebo opakovani
+                // ostatni skonci tady a SMS uz neposilaji.
+                bool odebrano = m.Akce == "del"
+                    ? objServ.RemoveReservation(obj1)
+                    : objServ.DeactivateReservation(obj1);
 
-                // je nejaky nahradnik
-                if (lek.PocetZakazniku > lek.PocetMist)
+                if (!odebrano)
                 {
-                    chl.ExistujeNahradnik = true;
-                    // je platny
-                    if (obj1.Poradi <= lek.PocetMist)
-                    {
-                        chl.JePlatny = true;
+                    resp.Messages.Add(new JsonMessage() { Text = "Rezervace uz byla odhlasena" });
+                    break;
+                }
 
-                        var nextZak = objs.Where(d => d.Poradi > lek.PocetMist).OrderBy(d => d.Poradi).FirstOrDefault();
-                        chl.SmsUserId = nextZak.UserId;
-                        if (nextZak.Device == ReservationDevice.App)
-                        {
-                            chl.SmsStatus = -2;
-                        }
-                        else
-                        {
-                            if (nextZak.UserId != obj1.UserId)
-                            {
-                                if (aa.MainIniCover.MainIniObj.SmsActive)
-                                {
-                                    chl.SmsActive = aa.MainIniCover.MainIniObj.SmsActive;
-                                    u = userServ.GetById(nextZak.UserId);
-                                    if (u.PhoneNumber != null && u.PhoneNumber != "")
-                                    {
-
-                                        int ph = StringHelper.GetPhoneNumber(u.PhoneNumber);
-                                        if (ph > 100000000)
-                                        {
-
-                                            DateTime dt = lek.Datum.Add(lek.Cas);
-
-                                            sms = new SmsContent()
-                                            {
-                                                Name = aa.MainIniCover.MainIniObj.SmsName,
-                                                Pass = aa.MainIniCover.MainIniObj.SmsPass,
-                                                Number = ph,
-                                                Text = $"V terminu {dt.ToString("dd.MM. HH:mm")} se uvolnilo misto a Vy se posouvate mezi zakazniky. Na tuto zpravu prosím neodpovidejte {aa.SubDomain}.diva2.cz"
-                                            };
-                                        }
-                                        else {
-                                            chl.Message = $"Neplatne č: {u.PhoneNumber}";
-                                        }
-                                    }
-                                    else
-                                    {
-                                        chl.Message = "Cislo je prazdne";
-                                    }
-                                }
-                            }
-                            else
-                            {
-                                chl.Message = "Nahradnik je stejný jako odhlašující se zákazník";
-                            }
-                        }
-                    }
-
-                    if (sms != null)
-                    {
-                        int respId = -1;
-                        SmsLog smsL = new SmsLog()
-                        {
-                            UserId = aa.User.Id.Value,
-                            PobockaId = aa.Pobocka.Id,
-                            Cislo = sms.Number.ToString(),
-                            ZakaznikId = m.UserId,
-                            Email = u.Email,
-                            LekceId = lek.Id,
-                            Stav = respId,
-                            Text = sms.Text,
-                            CreateUnix = DateTimeExtensions.ToUnix(DateTime.Now)
-                        };
-
-                        try
-                        {
-                            if (aa.UserId == m.UserId && aa.UserId == 1)
-                            {
-                                sms.Text = "TEST NO SEND-" + sms.Text;
-                                respId = 0;
-                                sms.Credit = 0;
-                            }
-                            else
-                            {
-                                respId = SendSms(sms);
-                            }
-
-                            smsL.Credit = sms.Credit;
-                            smsL.Stav = respId;
-                            if (respId == 0)
-                            {
-                                smsL.SendUnix = DateTimeExtensions.ToUnix(DateTime.Now);
-                                smsL.Vyrizeno = true;
-                                chl.SmsStatus = respId;
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-
-                            smsL.Exception = ex.InnerException.ToString();
-                        }
-                        finally
-                        {
-
-                            smsL.Kod = sms.Kod;
-                            smsL.Result = sms.Result;
-                            comServ.Insert(smsL);
-                        }
-
-                    }
-
-
+                if (m.Akce == "del")
+                {
+                    objs.Remove(obj1);
                 }
 
                 var msg = objServ.GetUserTextByLessonNumber(obj1.UserId, obj1.LekceId, obj1.KontCislo);
@@ -595,34 +510,17 @@ namespace Diva2Web.Areas.Admin.Controllers
                     objServ.Delete(msg);
                 }
 
-
-                if (m.Akce == "del")
-                {
-                    objs.Remove(obj1);
-                    objServ.Delete(obj1);
-                    var changePoradi = objs.Where(d => d.Poradi > obj1.Poradi);
-                    foreach (var obj in changePoradi)
-                    {
-                        obj.Poradi--;
-                    }
-                    objServ.Update(objs);
-                    objServ.Update(changePoradi);
-                    objServ.ClearObjednaneLekceUzivatele(m.UserId);
-                }
-                else if (m.Akce == "nab")
-                {
-                    obj1.Aktivni = false;
-                    objServ.Update(obj1);
-                }
-
                 if (chl.JePlatny)
                 {
-                    objServ.PromoteFirstWaitingListCustomer(
+                    var promoted = objServ.PromoteFirstWaitingListCustomer(
                         lek.Id,
                         m.Akce == "nab" ? obj1.Poradi : null);
+
+                    if (promoted != null)
+                    {
+                        SendSmsToPromoted(promoted, obj1, lek, chl);
+                    }
                 }
-
-
 
                 lek.PocetZakazniku = objs.Where(d => d.Aktivni == true).Count();
                 lekceServ.Update(lek);
@@ -638,6 +536,113 @@ namespace Diva2Web.Areas.Admin.Controllers
             } while (false);
 
             return Json(resp);
+        }
+
+        /// <summary>
+        /// SMS nahradnikovi, ktery se posunul mezi zakazniky. Vola se az po ulozeni odhlaseni,
+        /// chyba brany uz odhlaseni neovlivni.
+        /// </summary>
+        private void SendSmsToPromoted(WaitingListPromotionResult promoted, LekceUser obj1, Diva2.Core.Main.Lessons.Lekce lek, UserLekceLogOut chl)
+        {
+            chl.SmsUserId = promoted.UserId;
+
+            if (promoted.Device == ReservationDevice.App)
+            {
+                chl.SmsStatus = -2;
+                return;
+            }
+
+            if (promoted.UserId == obj1.UserId)
+            {
+                chl.Message = "Nahradnik je stejný jako odhlašující se zákazník";
+                return;
+            }
+
+            if (!aa.MainIniCover.MainIniObj.SmsActive)
+            {
+                return;
+            }
+
+            chl.SmsActive = true;
+
+            var u = userServ.GetById(promoted.UserId);
+            if (u == null || string.IsNullOrEmpty(u.PhoneNumber))
+            {
+                chl.Message = "Cislo je prazdne";
+                return;
+            }
+
+            int ph = StringHelper.GetPhoneNumber(u.PhoneNumber);
+            if (!(ph > 100000000))
+            {
+                chl.Message = $"Neplatne č: {u.PhoneNumber}";
+                return;
+            }
+
+            DateTime dt = lek.Datum.Add(lek.Cas);
+
+            var sms = new SmsContent()
+            {
+                Name = aa.MainIniCover.MainIniObj.SmsName,
+                Pass = aa.MainIniCover.MainIniObj.SmsPass,
+                Number = ph,
+                Text = $"V terminu {dt.ToString("dd.MM. HH:mm")} se uvolnilo misto a Vy se posouvate mezi zakazniky. Na tuto zpravu prosím neodpovidejte {aa.SubDomain}.diva2.cz"
+            };
+
+            int respId = -1;
+            SmsLog smsL = new SmsLog()
+            {
+                UserId = aa.User.Id.Value,
+                PobockaId = aa.Pobocka.Id,
+                Cislo = sms.Number.ToString(),
+                ZakaznikId = obj1.UserId,
+                Email = u.Email,
+                LekceId = lek.Id,
+                Stav = respId,
+                Text = sms.Text,
+                CreateUnix = DateTimeExtensions.ToUnix(DateTime.Now)
+            };
+
+            try
+            {
+                if (aa.UserId == obj1.UserId && aa.UserId == 1)
+                {
+                    sms.Text = "TEST NO SEND-" + sms.Text;
+                    respId = 0;
+                    sms.Credit = 0;
+                }
+                else
+                {
+                    respId = SendSms(sms);
+                }
+
+                smsL.Credit = sms.Credit;
+                smsL.Stav = respId;
+                if (respId == 0)
+                {
+                    smsL.SendUnix = DateTimeExtensions.ToUnix(DateTime.Now);
+                    smsL.Vyrizeno = true;
+                }
+                chl.SmsStatus = respId;
+            }
+            catch (Exception ex)
+            {
+                smsL.Exception = ex.ToString();
+                chl.Message = "Chyba SMS brany: " + ex.Message;
+            }
+            finally
+            {
+                smsL.Kod = sms.Kod;
+                smsL.Result = sms.Result;
+                try
+                {
+                    comServ.Insert(smsL);
+                }
+                catch (Exception ex)
+                {
+                    chl.Message = "Nepodarilo se ulozit log SMS: " + ex.Message;
+                }
+            }
         }
 
         /// <summary>
@@ -1623,53 +1628,20 @@ namespace Diva2Web.Areas.Admin.Controllers
 
             return Json(resp);
         }
-        [HttpPost]
-
+        [NonAction]
+        /// <summary>
+        /// Odesle SMS primo pres API smsbrana.cz (drive pres PHP branu sms.diva2.cz).
+        /// </summary>
+        /// <returns>0 = odeslano, jinak kod chyby smsbrana.cz</returns>
         public int SendSms(SmsContent sms)
         {
+            var result = SmsBranaClient.SendSms(sms.Name, sms.Pass, sms.Number.ToString(), sms.Text);
 
-            string num = sms.Number.ToString().Substring(7, 2);
-            var kod = getSmsCode(num);
-            sms.Kod = kod;
-            string url = $"https://{"sms.diva2.cz/index.php"}?c={kod}&u={sms.Name}&h={sms.Pass}&m={sms.Number}&t={sms.Text}";
+            sms.Result = result.Raw;
+            sms.Credit = result.Credit;
+            sms.Kod = result.SmsId;
 
-
-            WebRequest request = WebRequest.CreateHttp(url);
-            var response = request.GetResponse();
-
-            Stream receiveStream = response.GetResponseStream();
-            StreamReader readStream = new StreamReader(receiveStream, Encoding.UTF8);
-
-            var result = readStream.ReadToEnd();
-            sms.Result = result.ToString();
-
-            var xml = System.Xml.Linq.XElement.Parse(result);
-            var res = xml.Element("err").Value;
-            double crDouble = -1;
-            try
-            {
-
-                var cr = xml.Element("credit").Value;
-                double.TryParse(cr.Replace(".", ","), out crDouble);
-            }
-            catch
-            {
-            }
-
-            sms.Credit = crDouble;
-
-            int.TryParse(res, out int id);
-
-            return id;
-
-        }
-
-        private string getSmsCode(string num)
-        {
-            Random rnd = new Random();
-            var ko = rnd.Next(1, 9);
-            var za = rnd.Next(100, 99999);
-            return $"{za}{num}{ko}";
+            return result.Err;
         }
 
         [HttpPost]
@@ -1741,34 +1713,17 @@ namespace Diva2Web.Areas.Admin.Controllers
 
         }
 
+        [NonAction]
         public async Task SendSmsMore(SmsContent sms)
         {
+            var result = await SmsBranaClient.SendQueueAsync(
+                sms.Name,
+                sms.Pass,
+                sms.Numbers.Values.Select(n => n.ToString()),
+                sms.Text);
 
-            var client = new HttpClient();
-
-            string num = sms.Number.ToString().Substring(7, 2);
-            var kod = getSmsCode(num);
-
-            var values = new List<KeyValuePair<string, string>>();
-            values.Add(new KeyValuePair<string, string>("c", kod));
-            values.Add(new KeyValuePair<string, string>("u", sms.Name));
-            values.Add(new KeyValuePair<string, string>("h", sms.Pass));
-            values.Add(new KeyValuePair<string, string>("m", sms.Number.ToString()));
-            values.Add(new KeyValuePair<string, string>("t", sms.Text));
-
-            foreach (var n in sms.Numbers)
-            {
-                values.Add(new KeyValuePair<string, string>($"ms[{n.Key}]", n.Value.ToString()));
-            }
-
-            var content = new FormUrlEncodedContent(values);
-
-            var url = $"https://{"sms.diva2.cz/index2.php"}";
-
-            var response = await client.PostAsync(url, content);
-
-            var responseString = await response.Content.ReadAsStringAsync();
-
+            sms.Result = result.Raw;
+            sms.Credit = result.Credit;
         }
 
         public IActionResult SavePayTry(IdTypeModel m)

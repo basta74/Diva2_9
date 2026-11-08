@@ -55,6 +55,16 @@ namespace Diva2.Services.Managers.Platby
 
         WaitingListPromotionResult? PromoteFirstWaitingListCustomer(int lessonId, int? freedPosition = null);
 
+        /// <summary>
+        /// Smaze rezervaci a posune poradi za ni. False = rezervaci uz odebral jiny pozadavek.
+        /// </summary>
+        bool RemoveReservation(LekceUser obj);
+
+        /// <summary>
+        /// Nabidnuti mista - rezervace zustane, ale neaktivni. False = uz byla neaktivni.
+        /// </summary>
+        bool DeactivateReservation(LekceUser obj);
+
         #region UserTransakce
         public IList<UserTransakce> GetHistoriTransakci(int id, bool readCache = true);
 
@@ -136,5 +146,5 @@ namespace Diva2.Services.Managers.Platby
 
     }
 
-    public sealed record WaitingListPromotionResult(int UserId, int NotificationId);
+    public sealed record WaitingListPromotionResult(int UserId, int NotificationId, ReservationDevice Device);
 }
