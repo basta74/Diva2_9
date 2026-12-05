@@ -538,7 +538,7 @@ namespace Diva2.Services.Managers.Platby
         private void ZauctujDoklad(UserTransakce t)
         {
 
-            if (t.DoPokladny == 1 || t.ZBanky == true)
+            if (t.DoPokladny != ZpusobPlatby.Zadna || t.ZBanky == true)
             {
                 var pd = GetValuPrijmoveDoklady(t.Datum.Year);
                 if (pd == null)

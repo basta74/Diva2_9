@@ -72,7 +72,7 @@ public sealed class NotificationInfo : BindableObject
         set { if (isResponding != value) { isResponding = value; OnPropertyChanged(); OnPropertyChanged(nameof(CanRespond)); } }
     }
     public bool CanRespond => !IsResponding;
-    public Color CardColor => Color.FromArgb(ReminderActive ? "#FFF0E0" : IsUnread ? "#EAF3FF" : "#FFFFFF");
+    public Color CardColor => Color.FromArgb(ReminderActive ? "#FFF3D9" : IsUnread ? "#F3F7FD" : "#FFFFFF");
     public FontAttributes TitleFontAttributes => IsUnread ? FontAttributes.Bold : FontAttributes.None;
     public string ReactionText => Reaction.Equals("Confirmed", StringComparison.OrdinalIgnoreCase)
         ? "Odpověď: Mám zájem"

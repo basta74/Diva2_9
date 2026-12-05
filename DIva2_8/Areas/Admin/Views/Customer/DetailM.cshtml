@@ -93,8 +93,18 @@
                                     <form id="jsAddMoneyForm" class="form-inline" style="display: none; background-color: aliceblue; margin: 10px 2px">
                                         <input type="hidden" name="UserId" value="@zakaznik.Id">
                                         <input type="hidden" name="TypPlatbyId" id="typPlatbyId" value="">
-                                        <input type="hidden" name="DoPokladny" id="DoPokladny" value="1">
                                         <div id="drop-money" style="width: 100%">
+                                        </div>
+                                        <div class="btn-group btn-group-sm btn-group-toggle js-zpusob-platby" role="group" aria-label="Způsob platby" style="margin: 10px 10px 0 10px">
+                                            <label class="btn btn-outline-primary active">
+                                                <input type="radio" name="ZpusobPlatby" value="1" autocomplete="off" checked> Hotově <span class="badge badge-warning">EET</span>
+                                            </label>
+                                            <label class="btn btn-outline-primary">
+                                                <input type="radio" name="ZpusobPlatby" value="2" autocomplete="off"> Kartou <span class="badge badge-warning">EET</span>
+                                            </label>
+                                            <label class="btn btn-outline-primary">
+                                                <input type="radio" name="ZpusobPlatby" value="3" autocomplete="off"> Uhrazeno na účet
+                                            </label>
                                         </div>
                                         <table style="margin: 10px">
                                             @if (Model.IniDict["kredit_casovy_zobraz_od"])
@@ -131,6 +141,10 @@
                                                 </td>
                                             </tr>
                                         </table>
+                                        <div id="js-eet-confirm" class="alert alert-warning" role="alert" style="display: none; margin: 0 10px 10px 10px">
+                                            Platba bude odeslána do <b>EET</b>.
+                                            <button type="button" id="js-eet-confirm-btn" class="btn btn-sm btn-danger" style="margin-left: 10px">Opravdu přidat (EET)</button>
+                                        </div>
                                     </form>
                                 </div>
 
@@ -1284,8 +1298,39 @@
 
     });
 
+    // -------------- zpusob platby (zvyrazneni zvoleneho tlacitka) --------------------------
+    $(document).on('change', '.js-zpusob-platby input[type=radio]', function () {
+        var group = $(this).closest('.js-zpusob-platby');
+        group.find('label').removeClass('active');
+        $(this).closest('label').addClass('active');
+    });
+
+    // -------------- potvrzeni EET platby --------------------------
+    // hotove (1) a kartou (2) jdou do EET - pred ulozenim musi obsluha potvrdit
+    var eetConfirmed = false;
+
+    function resetEetConfirm() {
+        eetConfirmed = false;
+        $('#js-eet-confirm').hide();
+    }
+
+    $(document).on('change', '.js-zpusob-platby input[type=radio], #jsAddMoneyForm select', resetEetConfirm);
+    $(document).on('click', '.js-show-m', resetEetConfirm);
+
+    $('#js-eet-confirm-btn').click(function () {
+        eetConfirmed = true;
+        $('#jsAddMoneyForm').submit();
+    });
+
     // -------------- pridat penize --------------------------
     $('#jsAddMoneyForm').bind('submit', function () {
+        var zpusob = $(this).find('input[name=ZpusobPlatby]:checked').val();
+        if ((zpusob == '1' || zpusob == '2') && !eetConfirmed) {
+            $('#js-eet-confirm').show();
+            return false;
+        }
+        resetEetConfirm();
+
         $('#messagesDetailCustomer').html(spinner);
         $('#drop-money').hide();
         $('#jsAddMoneyForm').hide();

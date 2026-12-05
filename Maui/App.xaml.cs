@@ -7,6 +7,8 @@ public partial class App : Application
 	public App()
 	{
 		InitializeComponent();
+		// barvy aplikace jsou navrzene jen pro svetly rezim
+		UserAppTheme = AppTheme.Light;
 	}
 
 	protected override Window CreateWindow(IActivationState? activationState)

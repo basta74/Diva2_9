@@ -498,7 +498,7 @@ namespace Diva2.Controllers
                                 PokladnaId = gp.PokladnaId,
                                 UserId = gp.UserId,
                                 ProvedlId = gp.UserId,
-                                DoPokladny = 0,
+                                DoPokladny = Core.Main.Trans.ZpusobPlatby.Ucet,
                                 ZBanky = true
                             };
 

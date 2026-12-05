@@ -21,7 +21,9 @@ public partial class MyPage : ContentPage
         CreditsContainer.Clear();
         try
         {
-            foreach (var credits in await apiClient.GetMyCreditsAsync())
+            var allCredits = await apiClient.GetMyCreditsAsync();
+            Controls.IdentityHeader.UpdateCredits(allCredits);
+            foreach (var credits in allCredits)
             {
                 AddCredits(credits);
             }
@@ -35,6 +37,7 @@ public partial class MyPage : ContentPage
     public void RefreshSynchronizedData()
     {
         CreditsContainer.Clear();
+        Controls.IdentityHeader.UpdateCredits(apiClient.Data.Credits);
         foreach (var credits in apiClient.Data.Credits)
         {
             AddCredits(credits);
@@ -57,8 +60,8 @@ public partial class MyPage : ContentPage
         if (credits.ShowUnlimitedCredits)
         {
             values.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            values.Add(new Label { Text = "Neomezené:", FontSize = 16 }, 0, row);
-            values.Add(new Label { Text = credits.UnlimitedCredits.ToString(), FontSize = 16 }, 1, row++);
+            values.Add(new Label { Text = "Neomezené", FontSize = 14, TextColor = (Color)Application.Current!.Resources["TextSecondary"] }, 0, row);
+            values.Add(new Label { Text = credits.UnlimitedCredits.ToString(), FontSize = 15, FontFamily = "OpenSansSemibold" }, 1, row++);
         }
 
         if (credits.ShowTimeCredits && credits.TimeCredits.Count > 0)
@@ -70,12 +73,12 @@ public partial class MyPage : ContentPage
                 {
                     Text = $"{timeCredit.Credits}   {timeCredit.ValidityText}",
                     FontSize = 14,
-                    TextColor = Colors.Gray
+                    TextColor = (Color)Application.Current!.Resources["TextPrimary"]
                 });
             }
 
             values.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
-            values.Add(new Label { Text = "Časové:", FontSize = 16 }, 0, row);
+            values.Add(new Label { Text = "Časové", FontSize = 14, TextColor = (Color)Application.Current!.Resources["TextSecondary"] }, 0, row);
             values.Add(timeValues, 1, row++);
         }
 
@@ -91,31 +94,41 @@ public partial class MyPage : ContentPage
             {
                 Text = credits.BranchName,
                 FontAttributes = FontAttributes.Bold,
-                TextColor = Color.FromArgb("#512BD4")
+                FontSize = 16
             });
         }
 
         creditContent.Add(values);
         CreditsContainer.Add(new Border
         {
-            Padding = 10,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+            Style = (Style)Application.Current!.Resources["Card"],
             Content = creditContent
         });
     }
 
-    private void OnLogoutClicked(object? sender, EventArgs e)
+    private async void OnLogoutClicked(object? sender, EventArgs e)
     {
+        if (!await DisplayAlertAsync("Odhlásit se", "Opravdu se chcete odhlásit? Pro další použití aplikace se budete muset znovu přihlásit.", "Odhlásit", "Zrušit"))
+        {
+            return;
+        }
         apiClient.Logout();
+        Controls.IdentityHeader.UpdateCredits(null);
         if (Window is not null)
         {
             Window.Page = new AppShell();
         }
     }
 
-    private void OnChangeTenantClicked(object? sender, EventArgs e)
+    private async void OnChangeTenantClicked(object? sender, EventArgs e)
     {
+        var tenantName = apiClient.SelectedTenant?.Name ?? "tohoto provozovatele";
+        if (!await DisplayAlertAsync("Změnit provozovatele", $"Opravdu chcete změnit provozovatele? Budete odhlášeni z {tenantName} a vyberete si nového provozovatele.", "Změnit", "Zrušit"))
+        {
+            return;
+        }
         apiClient.Logout();
+        Controls.IdentityHeader.UpdateCredits(null);
         Preferences.Default.Remove("selected_tenant");
         if (Window is not null)
         {

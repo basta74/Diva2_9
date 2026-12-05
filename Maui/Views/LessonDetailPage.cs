@@ -31,7 +31,7 @@ public partial class LessonDetailPage : ContentPage
         if (lesson.Occupied >= lesson.Capacity)
         {
             btnReservation.Text = "Objednat jako náhradník";
-            btnReservation.BackgroundColor = Color.FromArgb("#F28C28");
+            btnReservation.BackgroundColor = Color.FromArgb("#C27C0E");
             btnReservation.TextColor = Colors.White;
         }
         else

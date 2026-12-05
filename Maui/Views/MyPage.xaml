@@ -5,21 +5,18 @@
              x:Class="Diva2Maui.Views.MyPage"
              Title="Moje"
              Shell.NavBarIsVisible="False">
-    <Grid Padding="5" RowDefinitions="Auto,*" RowSpacing="8">
-        <controls:IdentityHeader x:Name="IdentityHeader" />
-      <Grid Grid.Row="1" RowDefinitions="*,Auto">
-        <ScrollView>
+    <Grid Padding="16,12,16,12" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <controls:IdentityHeader x:Name="IdentityHeader" Title="Moje kredity" />
+        <ScrollView Grid.Row="1">
             <VerticalStackLayout Spacing="8">
-                <Label Text="Moje kredity" FontSize="20" FontAttributes="Bold"   Margin="0,12,0,8" />
                 <VerticalStackLayout x:Name="CreditsContainer" Spacing="8" />
             </VerticalStackLayout>
         </ScrollView>
-        <Grid Grid.Row="1" ColumnSpacing="8" ColumnDefinitions="*,*">
-            <Button Text="Odhlásit se"
+        <VerticalStackLayout Grid.Row="2" Spacing="4">
+            <Button Text="Odhlásit se" Style="{StaticResource DangerButton}"
                     Clicked="OnLogoutClicked" />
-            <Button Grid.Column="1" Text="Změnit provozovatele" FontSize="12"
+            <Button Text="Změnit provozovatele" Style="{StaticResource TextButton}"
                     Clicked="OnChangeTenantClicked" />
-        </Grid>
-      </Grid>
+        </VerticalStackLayout>
     </Grid>
 </ContentPage>

@@ -36,6 +36,8 @@ namespace Diva2Web.Models.Trans
 
         public int DoPokladny { get; set; }
 
+        public Diva2.Core.Main.Trans.ZpusobPlatby ZpusobPlatby { get; set; } = Diva2.Core.Main.Trans.ZpusobPlatby.Hotove;
+
         public DateTime? DateFrom { get; set; }
 
         public DateTime? DateTo{ get; set; }

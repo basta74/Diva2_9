@@ -7,6 +7,7 @@ public sealed class AuthenticatedShell : Shell
 {
     private readonly ShellContent homeTab;
     private readonly ShellContent reservationsTab;
+    private readonly ShellContent lessonsTab;
     private int pendingNotificationCount;
     private int reservationCount;
     private readonly Diva2ApiClient apiClient;
@@ -21,7 +22,8 @@ public sealed class AuthenticatedShell : Shell
         var tabs = new TabBar();
         homeTab = CreateTab("Hlavní", "home", "nav_home.svg", new HomePage(apiClient, displayName, SetNotificationBadge));
         tabs.Items.Add(homeTab);
-        tabs.Items.Add(CreateTab("Lekce", "branches", "nav_list.svg", new BranchesPage(apiClient, displayName)));
+        lessonsTab = CreateTab("Lekce", "branches", "nav_list.svg", new BranchesPage(apiClient, displayName, SetLessonsTabTitle));
+        tabs.Items.Add(lessonsTab);
         reservationsTab = CreateTab("Objednávky", "reservations", "nav_orders.svg", new ReservationsPage(apiClient, SetReservationBadge));
         tabs.Items.Add(reservationsTab);
         tabs.Items.Add(CreateTab("Moje", "my", "nav_my.svg", new MyPage(apiClient, displayName)));
@@ -71,6 +73,8 @@ public sealed class AuthenticatedShell : Shell
                     if (await apiClient.SynchronizeDomainAsync(cancellationToken))
                     {
                         SetReservationBadge(apiClient.Data.Reservations.Count);
+                        Controls.IdentityHeader.UpdateCredits(apiClient.Data.Credits);
+                        SetLessonsTabTitle(BranchesPage.FilterBranches(apiClient.Data.Branches).Count == 1 ? "Rozvrh" : "Lekce");
                         switch (CurrentPage)
                         {
                             case BranchesPage branches:
@@ -106,6 +110,11 @@ public sealed class AuthenticatedShell : Shell
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
         }
+    }
+
+    private void SetLessonsTabTitle(string title)
+    {
+        Dispatcher.Dispatch(() => lessonsTab.Title = title);
     }
 
     private void SetNotificationBadge(int count)

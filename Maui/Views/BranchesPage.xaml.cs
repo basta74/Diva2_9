@@ -7,20 +7,22 @@ namespace Diva2Maui.Views;
 public partial class BranchesPage : ContentPage
 {
     private readonly Diva2ApiClient apiClient;
+    private readonly Action<string>? setTabTitle;
     private readonly ObservableCollection<LessonDayGroup> days = [];
-    private readonly List<Button> tabButtons = [];
+    private readonly List<Border> branchTabs = [];
     private bool loaded;
     private int loadedReservationVersion = -1;
     private BranchInfo? selectedBranch;
-    private Button? selectedButton;
+    private int selectedBranchIndex;
 
-    public BranchesPage(Diva2ApiClient apiClient, string displayName)
+    public BranchesPage(Diva2ApiClient apiClient, string displayName, Action<string>? setTabTitle = null)
     {
         InitializeComponent();
         IdentityHeader.DisplayName = displayName;
         IdentityHeader.TenantName = apiClient.SelectedTenant?.Name ?? string.Empty;
         Shell.SetNavBarIsVisible(this, false);
         this.apiClient = apiClient;
+        this.setTabTitle = setTabTitle;
         LessonsView.ItemsSource = days;
     }
 
@@ -34,11 +36,9 @@ public partial class BranchesPage : ContentPage
                 await RefreshSynchronizedDataAsync();
                 return;
             }
-            if (loadedReservationVersion != apiClient.ReservationVersion
-                && selectedBranch is not null
-                && selectedButton is not null)
+            if (loadedReservationVersion != apiClient.ReservationVersion && selectedBranch is not null)
             {
-                await SelectBranchAsync(selectedBranch, selectedButton);
+                await SelectBranchAsync(selectedBranch, selectedBranchIndex);
             }
 
             return;
@@ -46,13 +46,11 @@ public partial class BranchesPage : ContentPage
         loaded = true;
         try
         {
-            var branches = (await apiClient.GetBranchesAsync())
-                .Where(branch => !branch.Name.Contains("video", StringComparison.OrdinalIgnoreCase))
-                .Take(3).ToList();
+            var branches = FilterBranches(await apiClient.GetBranchesAsync());
             CreateTabs(branches);
             if (branches.Count > 0)
             {
-                await SelectBranchAsync(branches[0], tabButtons[0]);
+                await SelectBranchAsync(branches[0], 0);
             }
             else
             {
@@ -68,8 +66,7 @@ public partial class BranchesPage : ContentPage
 
     public async Task RefreshSynchronizedDataAsync()
     {
-        var branches = apiClient.Data.Branches
-            .Where(branch => !branch.Name.Contains("video", StringComparison.OrdinalIgnoreCase)).Take(3).ToList();
+        var branches = FilterBranches(apiClient.Data.Branches);
         var selectedId = selectedBranch?.Id;
         CreateTabs(branches);
         loaded = true;
@@ -77,48 +74,79 @@ public partial class BranchesPage : ContentPage
         if (branches.Count > 0)
         {
             index = Math.Max(0, index);
-            await SelectBranchAsync(branches[index], tabButtons[index], useSnapshot: true);
+            await SelectBranchAsync(branches[index], index, useSnapshot: true);
         }
         else
         {
             days.Clear();
             selectedBranch = null;
-            selectedButton = null;
             EmptyText.Text = "Nejsou dostupné žádné pobočky.";
         }
     }
 
+    internal static List<BranchInfo> FilterBranches(IEnumerable<BranchInfo> branches) => branches
+        .Where(branch => !branch.Name.Contains("video", StringComparison.OrdinalIgnoreCase))
+        .Take(3).ToList();
+
+    private static Color Resource(string key) => (Color)Application.Current!.Resources[key];
+
+    /// <summary>Přepínač poboček; s jedinou pobočkou se skryje a záložka se jmenuje Rozvrh.</summary>
     private void CreateTabs(IReadOnlyList<BranchInfo> branches)
     {
         BranchTabs.Clear();
         BranchTabs.ColumnDefinitions.Clear();
-        tabButtons.Clear();
+        branchTabs.Clear();
+        BranchSegment.IsVisible = branches.Count > 1;
+        var title = branches.Count == 1 ? "Rozvrh" : "Lekce";
+        IdentityHeader.Title = title;
+        setTabTitle?.Invoke(title);
         for (var index = 0; index < branches.Count; index++)
         {
             BranchTabs.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
             var branch = branches[index];
-            var button = new Button
+            var branchIndex = index;
+            var tab = new Border
             {
-                Text = branch.Name,
-                Padding = new Thickness(4, 2),
-                Margin = 0,
-                HeightRequest = 40,
-                CornerRadius = 8,
-                FontSize = 14,
-                LineBreakMode = LineBreakMode.TailTruncation
+                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 10 },
+                StrokeThickness = 0,
+                Padding = new Thickness(8, 9),
+                Content = new Label
+                {
+                    Text = branch.Name,
+                    FontSize = 14,
+                    HorizontalTextAlignment = TextAlignment.Center,
+                    LineBreakMode = LineBreakMode.TailTruncation
+                }
             };
-            button.Clicked += async (_, _) => await SelectBranchAsync(branch, button);
-            Grid.SetColumn(button, index);
-            BranchTabs.Add(button);
-            tabButtons.Add(button);
+            var tap = new TapGestureRecognizer();
+            tap.Tapped += async (_, _) => await SelectBranchAsync(branch, branchIndex);
+            tab.GestureRecognizers.Add(tap);
+            Grid.SetColumn(tab, index);
+            BranchTabs.Add(tab);
+            branchTabs.Add(tab);
         }
     }
 
-    private async Task SelectBranchAsync(BranchInfo branch, Button selectedButton, bool useSnapshot = false)
+    private void HighlightBranchTab(int index)
+    {
+        for (var i = 0; i < branchTabs.Count; i++)
+        {
+            var selected = i == index;
+            var tab = branchTabs[i];
+            tab.BackgroundColor = selected ? Colors.White : Colors.Transparent;
+            if (tab.Content is Label label)
+            {
+                label.FontFamily = selected ? "OpenSansSemibold" : "OpenSansRegular";
+                label.TextColor = Resource(selected ? "TextPrimary" : "TextSecondary");
+            }
+        }
+    }
+
+    private async Task SelectBranchAsync(BranchInfo branch, int index, bool useSnapshot = false)
     {
         selectedBranch = branch;
-        this.selectedButton = selectedButton;
-        foreach (var button in tabButtons) button.Opacity = ReferenceEquals(button, selectedButton) ? 1 : 0.55;
+        selectedBranchIndex = index;
+        HighlightBranchTab(index);
         days.Clear();
         EmptyText.Text = "Načítám…";
         LoadingIndicator.IsVisible = LoadingIndicator.IsRunning = true;
@@ -165,8 +193,14 @@ public partial class BranchesPage : ContentPage
                         : $"lekce='{matchedLesson.Name}' {matchedLesson.StartsAt:O}"));
             }
 #endif
+            if (!ReferenceEquals(selectedBranch, branch))
+            {
+                return;
+            }
             foreach (var group in lessons.OrderBy(lesson => lesson.StartsAt).GroupBy(lesson => lesson.StartsAt.DateTime.Date))
+            {
                 days.Add(new LessonDayGroup(group.Key, group));
+            }
             EmptyText.Text = days.Count == 0 ? "Nejsou vypsané žádné budoucí hodiny." : "";
             loadedReservationVersion = apiClient.ReservationVersion;
         }

@@ -39,6 +39,11 @@ public sealed class MyReservationInfo
     public string StatusText => ReservationStatus == "waitingList" ? "Náhradník"
         : WaitingEntryCount > 0 ? $"Objednáno · náhradníci: {WaitingEntryCount}" : "Objednáno";
     public Color CardColor => Color.FromArgb(ReservationStatus == "waitingList" ? "#FFF0CC" : "#DDF5E3");
+    public string WeekdayText => StartsAt.DateTime.ToString("ddd", System.Globalization.CultureInfo.GetCultureInfo("cs-CZ"));
+    public string DayText => StartsAt.DateTime.ToString("d. M.", System.Globalization.CultureInfo.GetCultureInfo("cs-CZ"));
+    public string DetailText => $"{TimeText} · {EntryCountText}";
+    public Color PillBackground => Color.FromArgb(ReservationStatus == "waitingList" ? "#FFF3D9" : "#E8EFF9");
+    public Color PillTextColor => Color.FromArgb(ReservationStatus == "waitingList" ? "#8A5B00" : "#315B9D");
 }
 
 public sealed class LessonParticipantInfo

@@ -32,9 +32,51 @@ public partial class ReservationsPage : ContentPage
         reservations.Clear();
         foreach (var reservation in MyReservationInfo.GroupByLesson(apiClient.Data.Reservations))
         {
+            if (string.IsNullOrWhiteSpace(reservation.LessonName)
+                && apiClient.Data.Lessons.TryGetValue(reservation.BranchId, out var lessons))
+            {
+                apiClient.Data.BranchConfigurations.TryGetValue(reservation.BranchId, out var configuration);
+                reservation.LessonName = LessonNameFor(reservation, lessons, configuration);
+            }
             reservations.Add(reservation);
         }
         updateBadge(reservations.Sum(item => item.EntryCount));
+    }
+
+    /// <summary>API u některých objednávek neposílá název; doplní se z rozvrhu (název, typ lekce, lektor).</summary>
+    private async Task FillMissingLessonNamesAsync(IEnumerable<MyReservationInfo> items)
+    {
+        foreach (var branchGroup in items.Where(item => string.IsNullOrWhiteSpace(item.LessonName)).GroupBy(item => item.BranchId))
+        {
+            try
+            {
+                var lessons = await apiClient.GetLessonsAsync(branchGroup.Key);
+                var configuration = await apiClient.GetBranchConfigurationAsync(branchGroup.Key);
+                foreach (var reservation in branchGroup)
+                {
+                    reservation.LessonName = LessonNameFor(reservation, lessons, configuration);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Název lekce pro objednávku se nepodařilo doplnit: {ex.Message}");
+            }
+        }
+    }
+
+    private static string LessonNameFor(MyReservationInfo reservation, IEnumerable<LessonInfo> lessons, BranchConfiguration? configuration)
+    {
+        var lesson = lessons.FirstOrDefault(item => item.Id == reservation.LessonId);
+        if (lesson is null)
+        {
+            return reservation.LessonName;
+        }
+        if (!string.IsNullOrWhiteSpace(lesson.Name))
+        {
+            return lesson.Name;
+        }
+        var typeName = configuration?.LessonTypes.FirstOrDefault(type => type.Id == lesson.LessonTypeId)?.Name;
+        return string.IsNullOrWhiteSpace(typeName) ? lesson.Lector : typeName;
     }
 
     private async Task LoadReservationsAsync()
@@ -48,8 +90,10 @@ public partial class ReservationsPage : ContentPage
         try
         {
             var currentReservations = await apiClient.GetMyReservationsAsync();
+            var grouped = MyReservationInfo.GroupByLesson(currentReservations).ToList();
+            await FillMissingLessonNamesAsync(grouped);
             reservations.Clear();
-            foreach (var reservation in MyReservationInfo.GroupByLesson(currentReservations))
+            foreach (var reservation in grouped)
             {
                 reservations.Add(reservation);
             }

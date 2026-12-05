@@ -791,6 +791,12 @@ namespace Diva2Web.Areas.Admin.Controllers
                     break;
                 }
 
+                if (m.ZpusobPlatby != ZpusobPlatby.Hotove && m.ZpusobPlatby != ZpusobPlatby.Karta && m.ZpusobPlatby != ZpusobPlatby.Ucet)
+                {
+                    resp.Messages.Add(new JsonMessage() { Text = "Není zvolen způsob platby", Type = JsonMessageType.Danger });
+                    break;
+                }
+
                 AddMoneyTrans t = new AddMoneyTrans()
                 {
                     ProvedlId = aa.User.Id.Value,
@@ -798,7 +804,8 @@ namespace Diva2Web.Areas.Admin.Controllers
                     TypPlatbyId = m.TypPlatbyId,
                     PokladnaId = pobocka.PokladnaId,
                     UserId = m.UserId,
-                    DoPokladny = 1,
+                    DoPokladny = m.ZpusobPlatby,
+                    ZBanky = m.ZpusobPlatby == ZpusobPlatby.Ucet,
                     DateFrom = m.DateFrom,
                     DateTo = m.DateTo
 
@@ -868,7 +875,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                     TypPlatbyId = m.TypPlatbyId,
                     PokladnaId = pobocka.PokladnaId,
                     UserId = m.UserId,
-                    DoPokladny = 1,
+                    DoPokladny = ZpusobPlatby.Hotove,
                     DateFrom = m.DateFrom,
                     DateTo = m.DateTo,
                     Plus = false
@@ -1075,7 +1082,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                 tran.PlatnostDoUnix = null;
                 tran.PlatnostOd = null;
                 tran.PlatnostDo = null;
-                tran.DoPokladny = 0;
+                tran.DoPokladny = ZpusobPlatby.Zadna;
                 tran.Status = "+";
 
                 string text = "";
@@ -1261,7 +1268,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                         tran.PlatnostDoUnix = null;
                         tran.PlatnostOd = null;
                         tran.PlatnostDo = null;
-                        tran.DoPokladny = 0;
+                        tran.DoPokladny = ZpusobPlatby.Zadna;
                         tran.Status = ">";
                         tran.Typ = "k";
                         tran.Kredit = kr.Value;
@@ -1279,7 +1286,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                         tran.PlatnostDoUnix = null;
                         tran.PlatnostOd = null;
                         tran.PlatnostDo = null;
-                        tran.DoPokladny = 0;
+                        tran.DoPokladny = ZpusobPlatby.Zadna;
                         tran.Status = "<";
                         tran.Typ = "k";
                         tran.Kredit = kr.Value;
@@ -1307,7 +1314,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                         tran.PlatnostDoUnix = kr.PlatnostDoUnix;
                         tran.PlatnostOd = kr.PlatnostOd;
                         tran.PlatnostDo = kr.PlatnostDo;
-                        tran.DoPokladny = 0;
+                        tran.DoPokladny = ZpusobPlatby.Zadna;
                         tran.Status = ">";
                         tran.Typ = "kc";
                         tran.Kredit = kr.Kredit;
@@ -1327,7 +1334,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                         tran.PlatnostDoUnix = kr.PlatnostDoUnix;
                         tran.PlatnostOd = kr.PlatnostOd;
                         tran.PlatnostDo = kr.PlatnostDo;
-                        tran.DoPokladny = 0;
+                        tran.DoPokladny = ZpusobPlatby.Zadna;
                         tran.Status = "<";
                         tran.Typ = "kc";
                         tran.Kredit = kr.Kredit;
@@ -1416,7 +1423,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                     tran.Kredit = Math.Abs(zbytek);
                     tran.LekceId = 0;
                     tran.Datum = noe;
-                    tran.DoPokladny = 0;
+                    tran.DoPokladny = ZpusobPlatby.Zadna;
 
                     objServ.InsertTransactionTime(tran);
 
@@ -1426,7 +1433,7 @@ namespace Diva2Web.Areas.Admin.Controllers
                     tran1.ZbyvaDni = 0;
                     tran1.Increment = 1;
                     tran1.Status = "{";
-                    tran1.DoPokladny = 0;
+                    tran1.DoPokladny = ZpusobPlatby.Zadna;
 
                     string text = "";
 

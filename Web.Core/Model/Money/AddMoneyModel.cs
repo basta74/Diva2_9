@@ -14,7 +14,7 @@ namespace Diva2.Core.Model.Money
 
         public int ProvedlId { get; set; }
 
-        public int DoPokladny { get; set; }
+        public Diva2.Core.Main.Trans.ZpusobPlatby DoPokladny { get; set; }
 
         public int PokladnaId { get; set; }
         

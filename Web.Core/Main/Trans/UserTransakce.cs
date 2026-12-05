@@ -24,7 +24,10 @@ namespace Diva2.Core.Main.Trans
         public string Typ { get; set; }
         public int Kredit { get; set; }
         public int? Castka { get; set; }
-        public int DoPokladny { get; set; }
+        /// <summary>
+        /// Způsob platby (sloupec doPokladny)
+        /// </summary>
+        public ZpusobPlatby DoPokladny { get; set; }
         public int LekceId { get; set; }
 
         public int? VideoId { get; set; }

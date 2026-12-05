@@ -3,13 +3,47 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Diva2Maui.Controls.IdentityHeader"
              x:Name="Header">
-    <Grid ColumnDefinitions="*,Auto">
-        <Label Text="{Binding DisplayName, Source={x:Reference Header}}"
-               FontSize="20" FontAttributes="Bold"
-               VerticalTextAlignment="Center" />
-        <Label Grid.Column="1"
-               Text="{Binding TenantName, Source={x:Reference Header}, StringFormat='{}{0}.diva2'}"
-               TextColor="Gray" HorizontalTextAlignment="End"
-               VerticalTextAlignment="Center" />
-    </Grid>
+    <VerticalStackLayout Spacing="0">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Padding="0,4">
+            <Border WidthRequest="40" HeightRequest="40"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                    BackgroundColor="{StaticResource AccentBackground}"
+                    VerticalOptions="Center">
+                <Label Text="{Binding Initials, Source={x:Reference Header}}"
+                       FontFamily="OpenSansSemibold" FontSize="15"
+                       TextColor="{StaticResource Primary}"
+                       HorizontalTextAlignment="Center" VerticalTextAlignment="Center" />
+            </Border>
+            <VerticalStackLayout Grid.Column="1" Spacing="0" VerticalOptions="Center">
+                <Label Text="{Binding DisplayName, Source={x:Reference Header}}"
+                       Style="{StaticResource ItemTitle}" FontSize="16"
+                       LineBreakMode="TailTruncation" />
+                <Label Text="{Binding TenantName, Source={x:Reference Header}}"
+                       Style="{StaticResource Secondary}"
+                       LineBreakMode="TailTruncation" />
+            </VerticalStackLayout>
+            <VerticalStackLayout Grid.Column="2" Spacing="0" VerticalOptions="Center">
+                <Label Text="{Binding CreditsText, Source={x:Reference Header}}"
+                       IsVisible="{Binding HasCredits, Source={x:Reference Header}}"
+                       FontFamily="OpenSansSemibold" FontSize="16"
+                       TextColor="{StaticResource Primary}" HorizontalTextAlignment="End" />
+                <Label Text="{Binding TimeCreditsText, Source={x:Reference Header}}"
+                       IsVisible="{Binding HasTimeCredits, Source={x:Reference Header}}"
+                       FontFamily="OpenSansSemibold" FontSize="16"
+                       TextColor="{StaticResource Primary}" HorizontalTextAlignment="End" />
+            </VerticalStackLayout>
+        </Grid>
+        <BoxView HeightRequest="1" Color="{StaticResource CardStroke}" Margin="-16,10,-16,0" />
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="0" Margin="0,12,0,0"
+              IsVisible="{Binding HasTitle, Source={x:Reference Header}}">
+            <ImageButton Source="nav_back.png" WidthRequest="40" HeightRequest="40" Padding="8"
+                         Margin="-8,0,4,0" BackgroundColor="Transparent"
+                         IsVisible="{Binding ShowBack, Source={x:Reference Header}}"
+                         SemanticProperties.Description="Zpět"
+                         Clicked="OnBackClicked" />
+            <Label Grid.Column="1" Text="{Binding Title, Source={x:Reference Header}}"
+                   Style="{StaticResource PageTitle}" VerticalTextAlignment="Center"
+                   LineBreakMode="TailTruncation" />
+        </Grid>
+    </VerticalStackLayout>
 </ContentView>

@@ -6,41 +6,37 @@
              x:Class="Diva2Maui.Views.ReservationsPage"
              Title="Objednávky"
              Shell.NavBarIsVisible="False">
-    <Grid Padding="5" RowDefinitions="Auto,*" RowSpacing="8">
-        <controls:IdentityHeader x:Name="IdentityHeader" />
-      <Grid Grid.Row="1" RowDefinitions="Auto,*">
-        <Label Text="Moje objednávky" FontSize="24" FontAttributes="Bold"
-               Margin="0,0,0,12" />
+    <Grid Padding="16,12,16,0" RowDefinitions="Auto,*" RowSpacing="12">
+        <controls:IdentityHeader x:Name="IdentityHeader" Title="Moje objednávky" />
         <CollectionView x:Name="ReservationsView" Grid.Row="1"
                         SelectionMode="Single" SelectionChanged="OnReservationSelected">
             <CollectionView.EmptyView>
-                <Label Text="Nemáte žádné budoucí objednávky."
-                       HorizontalTextAlignment="Center" Margin="20" />
+                <Label Text="Nemáte žádné budoucí objednávky." Style="{StaticResource EmptyText}" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:MyReservationInfo">
-                    <Border Padding="14" Margin="0,0,0,10"
-                            BackgroundColor="{Binding CardColor}">
-                        <Border.StrokeShape>
-                            <RoundRectangle CornerRadius="14" />
-                        </Border.StrokeShape>
-                        <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="5">
-                            <Label Grid.ColumnSpan="2" Text="{Binding DateText}"
-                                   FontAttributes="Bold" FontSize="15" TextColor="#512BD4" />
-                            <Label Grid.Row="1" Text="{Binding TimeText}"
-                                   FontAttributes="Bold" FontSize="19" />
-                            <Label Grid.Row="1" Grid.Column="1" Text="{Binding StatusText}"
-                                   TextColor="#512BD4" FontAttributes="Bold"
-                                   HorizontalTextAlignment="End" />
-                            <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding LessonName}"
-                                   FontSize="18" FontAttributes="Bold" />
-                            <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding EntryCountText}"
-                                   FontSize="15" FontAttributes="Bold" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12">
+                            <Border StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="0,6"
+                                    BackgroundColor="{StaticResource AccentBackground}" VerticalOptions="Start">
+                                <VerticalStackLayout Spacing="0">
+                                    <Label Text="{Binding WeekdayText}" FontSize="12" TextColor="{StaticResource Primary}"
+                                           HorizontalTextAlignment="Center" />
+                                    <Label Text="{Binding DayText}" FontSize="14" FontFamily="OpenSansSemibold"
+                                           TextColor="{StaticResource Primary}" HorizontalTextAlignment="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding LessonName}" Style="{StaticResource ItemTitle}" LineBreakMode="WordWrap" />
+                                <Label Text="{Binding DetailText}" Style="{StaticResource Secondary}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="2" Style="{StaticResource Pill}" BackgroundColor="{Binding PillBackground}">
+                                <Label Text="{Binding StatusText}" Style="{StaticResource PillText}" TextColor="{Binding PillTextColor}" />
+                            </Border>
                         </Grid>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-      </Grid>
     </Grid>
 </ContentPage>

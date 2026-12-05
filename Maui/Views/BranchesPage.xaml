@@ -1,38 +1,47 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:models="clr-namespace:Diva2Maui.Models"
-             xmlns:controls="clr-namespace:Diva2Maui.Controls" x:Class="Diva2Maui.Views.BranchesPage" Title="Pobočky">
-    <Grid Padding="5" RowDefinitions="Auto,*" RowSpacing="8">
-      <controls:IdentityHeader x:Name="IdentityHeader" />
-      <Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="4">
-        <Grid x:Name="BranchTabs" Padding="4" ColumnSpacing="4" />
-        <CollectionView Grid.Row="1" x:Name="LessonsView" IsGrouped="True" SelectionMode="Single" SelectionChanged="OnLessonSelected">
+             xmlns:controls="clr-namespace:Diva2Maui.Controls" x:Class="Diva2Maui.Views.BranchesPage" Title="Lekce">
+    <Grid Padding="16,12,16,0" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+        <controls:IdentityHeader x:Name="IdentityHeader" Title="Lekce" />
+        <Border x:Name="BranchSegment" Grid.Row="1" IsVisible="False"
+                BackgroundColor="{StaticResource NeutralBackground}" StrokeThickness="0"
+                StrokeShape="RoundRectangle 12" Padding="3">
+            <Grid x:Name="BranchTabs" ColumnSpacing="3" />
+        </Border>
+        <CollectionView Grid.Row="2" x:Name="LessonsView" IsGrouped="True" SelectionMode="Single" SelectionChanged="OnLessonSelected">
             <CollectionView.EmptyView>
                 <VerticalStackLayout Padding="20" Spacing="10" HorizontalOptions="Center">
                     <ActivityIndicator x:Name="LoadingIndicator" />
-                    <Label x:Name="EmptyText" Text="Načítám…" HorizontalTextAlignment="Center" />
+                    <Label x:Name="EmptyText" Text="Načítám…" Style="{StaticResource EmptyText}" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
             <CollectionView.GroupHeaderTemplate>
                 <DataTemplate x:DataType="models:LessonDayGroup">
-                    <Label Text="{Binding DateText}" Padding="4,16,4,8" FontSize="20" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
+                    <Label Text="{Binding DateText}" Style="{StaticResource SectionTitle}"
+                           TextColor="{StaticResource Primary}" Padding="2,12,0,8" />
                 </DataTemplate>
             </CollectionView.GroupHeaderTemplate>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="models:LessonInfo">
-                    <Border Margin="0,0,0,10" Padding="14" StrokeShape="RoundRectangle 14" BackgroundColor="{Binding CardColor}">
-                        <Grid ColumnDefinitions="80,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="5">
-                            <Label Text="{Binding TimeText}" FontSize="19" FontAttributes="Bold" />
-                            <Label Grid.Column="1" Text="{Binding Lector}" FontSize="16" VerticalTextAlignment="Center" />
-                            <Label Grid.Column="1" Text="{Binding ReservationStatusText}" IsVisible="{Binding ShowReservationStatus}" HorizontalTextAlignment="End" FontAttributes="Bold" TextColor="{StaticResource Primary}" />
-                            <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Name}" IsVisible="{Binding ShowName}" FontSize="18" FontAttributes="Bold" />
-                            <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding LessonTypeName}" IsVisible="{Binding ShowLessonType}" FontSize="13" TextColor="{StaticResource Primary}" />
-                            <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding AvailabilityText}" IsVisible="{Binding ShowCapacity}" FontSize="13" TextColor="Gray" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                        <Grid ColumnDefinitions="56,*,Auto" ColumnSpacing="12">
+                            <Label Text="{Binding TimeText}" FontFamily="OpenSansSemibold" FontSize="17"
+                                   TextColor="{StaticResource TextPrimary}" VerticalOptions="Start" />
+                            <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                <Label Text="{Binding TitleText}" Style="{StaticResource ItemTitle}" LineBreakMode="WordWrap" />
+                                <Label Text="{Binding SubtitleText}" IsVisible="{Binding HasSubtitle}"
+                                       Style="{StaticResource Secondary}" LineBreakMode="WordWrap" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="2" Style="{StaticResource Pill}" IsVisible="{Binding ShowPill}"
+                                    BackgroundColor="{Binding PillBackground}">
+                                <Label Text="{Binding PillText}" Style="{StaticResource PillText}"
+                                       TextColor="{Binding PillTextColor}" />
+                            </Border>
                         </Grid>
                     </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-      </Grid>
     </Grid>
 </ContentPage>
