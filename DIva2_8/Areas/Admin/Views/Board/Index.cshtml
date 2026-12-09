@@ -3,6 +3,7 @@
 @using Diva2.Core.Main.Lessons;
 @using Diva2.Core.Extensions;
 @model AdminPageModel
+@inject Diva2.Services.Managers.Eet.I_EetService EetServ
 
 @{
     ViewData["Title"] = "Index";
@@ -30,6 +31,13 @@
     }
     string btnTypeVideo = (lekce.Video != null && lekce.Video.Url.Length > 0) ? "btn-success" : "btn-outline-success";
     int weak = 0;
+
+    // EET: navod se zobrazi, dokud neni nastaveni hotove (ne kdyz je EET zamerne vypnute)
+    string eetChyba = EetServ.ChybaNastaveni(Model.Pobocka.Id);
+    bool eetNavod = eetChyba != null && eetChyba != Diva2.Services.Managers.Eet.EetService.ChybaVypnuto;
+    var eetPobockyBez = eetNavod && Model.Pobocky != null
+        ? Model.Pobocky.Where(p => EetServ.ChybaNastaveni(p.Id) != null).Select(p => p.Name?.Trim()).ToList()
+        : new List<string>();
 }
 
 <div class="row" style="margin-top: -20px; background: #0088D5">
@@ -429,11 +437,50 @@
             </table>
         </div>
 
+        @if (eetNavod)
+        {
+            <div class="card border-warning" style="margin-top: 10px">
+                <div class="card-header bg-warning" style="padding: 5px 15px; font-weight: 500">
+                    EET – nastavení není dokončené
+                </div>
+                <div class="card-body" style="padding: 10px 15px; font-size: 0.9rem">
+                    <p style="margin-bottom: 8px">
+                        Od <b>1. 1. 2027</b> se platby <b>hotově a kartou</b> musí evidovat v EET.
+                        Diva je umí odesílat automaticky, ale zatím chybí nastavení:
+                        <span class="text-danger">@eetChyba</span>
+                    </p>
+                    <b>Co je potřeba udělat:</b>
+                    <ol style="padding-left: 20px; margin: 5px 0 8px 0">
+                        <li>Přihlaste se do portálu <b>MOJE daně</b> (DIS+) a v aplikaci <b>CA EET</b> si vyžádejte pokladní certifikát. Uložte si soubor certifikátu (.p12) a heslo k němu.</li>
+                        <li>V DIS+ zaregistrujte <b>provozovnu</b> pro každé místo, kde přijímáte platby, a poznamenejte si její číslo.</li>
+                        <li>
+                            Pošlete správci systému Diva:
+                            <ul style="padding-left: 18px; margin: 3px 0">
+                                <li>soubor certifikátu (.p12),</li>
+                                <li>heslo k certifikátu – <b>zvlášť</b>, např. SMS, ne ve stejném e-mailu,</li>
+                                <li>DIČ (EIČ), např. CZ12345678,</li>
+                                <li>
+                                    číslo provozovny pro pobočky:
+                                    @if (eetPobockyBez.Count > 0)
+                                    {
+                                        <b>@string.Join(", ", eetPobockyBez)</b>
+                                    }
+                                </li>
+                            </ul>
+                        </li>
+                    </ol>
+                    <small class="text-muted">
+                        Certifikát platí 1 rok, pak je potřeba vyžádat nový a znovu ho poslat.
+                        Do dokončení nastavení se platby ukládají normálně, jen se neodesílají do EET.
+                    </small>
+                </div>
+            </div>
+        }
 
     </div>
 
 
-   
+
 </div>
 
 

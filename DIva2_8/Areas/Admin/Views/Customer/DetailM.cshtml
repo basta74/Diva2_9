@@ -5,6 +5,7 @@
 @using Diva2.Core.Extensions;
 
 @model ZakaznikDetailModel
+@inject Diva2.Services.Managers.Eet.I_EetService EetServ
 
 @{
     Random rnd = new Random();
@@ -20,6 +21,9 @@
 
     int kontCisloPass = ra.Next(10000, 99999);
 
+
+    // null = EET je nastavene, jinak duvod proc se trzba neodesle
+    string eetChyba = EetServ.ChybaNastaveni(Model.Pobocka.Id);
 
     int kredity = zakaznik.Zbytek.KredityItem(Model.Pobocka.PokladnaId);
     var krc = zakaznik.Zbytek.KredityTimeItem(Model.Pobocka.PokladnaId, DateTime.Now);
@@ -106,6 +110,12 @@
                                                 <input type="radio" name="ZpusobPlatby" value="3" autocomplete="off"> Uhrazeno na účet
                                             </label>
                                         </div>
+                                        @if (eetChyba != null)
+                                        {
+                                            <div id="js-eet-chybi" class="alert alert-danger" role="alert" style="margin: 10px 10px 0 10px">
+                                                <b>Tržba se do EET neodešle.</b> @eetChyba
+                                            </div>
+                                        }
                                         <table style="margin: 10px">
                                             @if (Model.IniDict["kredit_casovy_zobraz_od"])
                                             {
@@ -142,8 +152,16 @@
                                             </tr>
                                         </table>
                                         <div id="js-eet-confirm" class="alert alert-warning" role="alert" style="display: none; margin: 0 10px 10px 10px">
-                                            Platba bude odeslána do <b>EET</b>.
-                                            <button type="button" id="js-eet-confirm-btn" class="btn btn-sm btn-danger" style="margin-left: 10px">Opravdu přidat (EET)</button>
+                                            @if (eetChyba == null)
+                                            {
+                                                <span>Platba bude odeslána do <b>EET</b>.</span>
+                                                <button type="button" id="js-eet-confirm-btn" class="btn btn-sm btn-danger" style="margin-left: 10px">Opravdu přidat (EET)</button>
+                                            }
+                                            else
+                                            {
+                                                <span><b>EET není nastaveno</b>, platba se do EET neodešle.</span>
+                                                <button type="button" id="js-eet-confirm-btn" class="btn btn-sm btn-danger" style="margin-left: 10px">Přesto přidat</button>
+                                            }
                                         </div>
                                     </form>
                                 </div>
@@ -1303,6 +1321,8 @@
         var group = $(this).closest('.js-zpusob-platby');
         group.find('label').removeClass('active');
         $(this).closest('label').addClass('active');
+        // upozorneni na chybejici EET jen u hotove / kartou
+        $('#js-eet-chybi').toggle(this.value == '1' || this.value == '2');
     });
 
     // -------------- potvrzeni EET platby --------------------------

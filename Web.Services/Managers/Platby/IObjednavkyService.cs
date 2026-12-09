@@ -26,11 +26,11 @@ namespace Diva2.Services.Managers.Platby
 
         void Delete(LekceUser obj);
 
-        List<KeyValuePair<string, int>> GetTrzbyRok(int pokladnaId, int year);
+        List<Diva2.Core.Model.Money.TrzbaRadek> GetTrzbyRok(int pokladnaId, int year);
 
-        List<KeyValuePair<string, int>> GetTrzbyMesic(int poklId, int rok, int mes);
+        List<Diva2.Core.Model.Money.TrzbaRadek> GetTrzbyMesic(int poklId, int rok, int mes);
 
-        List<KeyValuePair<string, int>> GetTrzbyDen(int poklId, DateTime dt);
+        List<Diva2.Core.Model.Money.TrzbaRadek> GetTrzbyDen(int poklId, DateTime dt);
 
         IList<Zakaznik> GetByCountOrder(DateTime date);
 

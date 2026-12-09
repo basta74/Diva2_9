@@ -22,6 +22,7 @@ using Diva2.Data;
 using Diva2.Services;
 using Diva2.Services.Managers.Calendar;
 using Diva2.Services.Managers.Customers;
+using Diva2.Services.Managers.Eet;
 using Diva2.Services.Managers.Emails;
 using Diva2.Services.Managers.Mains;
 using Diva2.Services.Managers.Platby;
@@ -52,6 +53,7 @@ namespace Diva2Web.Areas.Admin.Controllers
 
 
         private CultureInfo ci = CultureInfo.InvariantCulture;
+        private readonly I_EetService eetServ;
 
 
         public ApiController(ApplicationDbContext dbContext,
@@ -60,8 +62,9 @@ namespace Diva2Web.Areas.Admin.Controllers
            ISkupinaZakaznikaService skupZakServ, IPobockaService pobSer, IUser8Service userSer,
            ILekceTypService ltService, ILekceMustrService lmuService, ILekceService lekceService,
             ILektorService lkService, IPlatbaService plService, ILogs8Service logSer, ICalendarService calSe,
-            IObjednavkyService objSer, IComunicationService emailServ, IVideoService viSe) : base(dbContext, httpContextAccessor, memoryCache, userSer, pobSer, logSer, objSer)
+            IObjednavkyService objSer, IComunicationService emailServ, IVideoService viSe, I_EetService eetSe) : base(dbContext, httpContextAccessor, memoryCache, userSer, pobSer, logSer, objSer)
         {
+            this.eetServ = eetSe;
             //cache = new Diva2.Services.CacheHelper(memoryCache, dbContext.SubDomain);
 
             this.lektorServ = lkService;
@@ -825,12 +828,27 @@ namespace Diva2Web.Areas.Admin.Controllers
                     }
 
                     UpdateZbytek(m.UserId, t.PokladnaId, resp);
+
+                    // EET jen hotove / kartou, platba na ucet se neeviduje
+                    if (m.ZpusobPlatby == ZpusobPlatby.Hotove || m.ZpusobPlatby == ZpusobPlatby.Karta)
+                    {
+                        AddEetZprava(resp, eetServ.ZaevidujNakupKreditu(trans, pobocka.Id));
+                    }
                 }
 
             } while (false);
             return Json(resp);
 
 
+        }
+
+        private static void AddEetZprava(JsonAddMoney resp, EetVysledek eet)
+        {
+            if (eet == null || string.IsNullOrEmpty(eet.Zprava))
+            {
+                return;
+            }
+            resp.Messages.Add(new JsonMessage() { Text = eet.Zprava, Type = eet.JeChyba ? JsonMessageType.Danger : JsonMessageType.Success });
         }
 
         public IActionResult RemoveMoney(AddMoneyModel m)
@@ -915,6 +933,10 @@ namespace Diva2Web.Areas.Admin.Controllers
                     resp.MsgAddSuccess("Kredity se odebraly");
                     UpdateZbytek(m.UserId, t.PokladnaId, resp);
                     resp.Status = true;
+
+                    // storno do EET jen pokud byl do EET evidovan puvodni nakup
+                    AddEetZprava(resp, eetServ.ZaevidujStornoKreditu(trans, tranObj.PlatbaId,
+                        DateTimeExtensions.FromUnix(tranObj.KreditUnixTime), pobocka.Id));
                 }
                 else
                 {

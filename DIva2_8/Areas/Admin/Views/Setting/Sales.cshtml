@@ -1,101 +1,103 @@
 ﻿@using Diva2Web.Models.Admin
 @using Diva2.Core.Main.Pobocky
+@using Diva2.Core.Model.Money
 @model AdminPageModel
 
 @{
-
-    List<KeyValuePair<string, int>> kp = ViewBag.Kp;
+    List<TrzbaRadek> kp = ViewBag.Kp;
     string type = ViewBag.Type;
-    int sum = 0;
+
+    string nadpis;
+    string formatData;
+    if (type == "m")
+    {
+        nadpis = $"měsíc {Model.CurrentDate.Month}. {Model.CurrentDate.Year}";
+        formatData = "dd.MM.yyyy";
+    }
+    else if (type == "y")
+    {
+        nadpis = $"rok {Model.CurrentDate:yyyy}";
+        formatData = "MM.yyyy";
+    }
+    else
+    {
+        type = "d";
+        nadpis = $"den {Model.CurrentDate:dd.MM.yyyy}";
+        formatData = "dd.MM.yyyy";
+    }
+
+    // sloupec Ostatní jen pokud v něm něco je (transakce bez způsobu platby)
+    bool zobrazOstatni = kp.Any(r => r.Ostatni != 0);
+
+    var celkem = new TrzbaRadek
+    {
+        Hotove = kp.Sum(r => r.Hotove),
+        Karta = kp.Sum(r => r.Karta),
+        Ucet = kp.Sum(r => r.Ucet),
+        Ostatni = kp.Sum(r => r.Ostatni)
+    };
+
+    string Castka(int c) => c.ToString("# ##0");
 }
 
-@if (type == "m")
-{
+<div class="btn-group" role="group" aria-label="Období">
+    <a href="/Admin/Setting/Sales/y" class="btn btn-outline-primary btn-sm @(type == "y" ? "active" : "")" role="button">Roční</a>
+    <a href="/Admin/Setting/Sales/m" class="btn btn-outline-primary btn-sm @(type == "m" ? "active" : "")" role="button">Měsíční</a>
+    <a href="/Admin/Setting/Sales" class="btn btn-outline-primary btn-sm @(type == "d" ? "active" : "")" role="button">Za den</a>
+</div>
 
-    <div class="btn-group" role="group" aria-label="Basic example">
-        <a href="/Admin/Setting/Sales/y" class="btn btn-outline-primary btn-sm" role="button" aria-pressed="true">Roční</a>
-        <a href="/Admin/Setting/Sales/m" class="btn btn-outline-primary btn-sm active" role="button" aria-pressed="true">Měsíční</a>
-        <a href="/Admin/Setting/Sales" class="btn btn-outline-primary btn-sm" role="button" aria-pressed="true">Za den</a>
-    </div>
-    <h4 style="margin: 5px">Tržby za pokladnu: @Model.Pobocka.PokladnaId a měsíc @Model.CurrentDate.Month . @Model.CurrentDate.Year</h4>
-    <table class="table table-sm" style="max-width: 200px">
+<h4 style="margin: 5px">Tržby za pokladnu: @Model.Pobocka.PokladnaId a @nadpis</h4>
+
+<table class="table table-sm" style="width: auto">
+    <thead>
         <tr>
-            <th>
-                Datum
-            </th>
-            <th>
-                Částka
-            </th>
-        </tr>
-        <tbody>
-            @foreach (var item in kp)
+            <th>Datum</th>
+            <th style="text-align: right">Hotově</th>
+            <th style="text-align: right">Kartou</th>
+            <th style="text-align: right">Na účet</th>
+            @if (zobrazOstatni)
             {
-                sum = sum + item.Value;
-                DateTime dt = DateTime.Parse(@item.Key);
-                <tr>
-                    <td style="padding: 3px">@dt.ToString("dd.MM.yyyy")</td>
-                    <td style="padding: 3px; text-align: right">@item.Value.ToString("# ##0")</td>
-                </tr>
+                <th style="text-align: right">Ostatní</th>
             }
+            <th style="text-align: right">Celkem</th>
+            <th style="text-align: right">EET <small class="text-muted">(hotově + kartou)</small></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in kp)
+        {
+            DateTime dt = DateTime.Parse(item.Datum);
             <tr>
-                <td style="padding: 3px;">Celkem</td>
-                <td style="padding: 3px; text-align: right"><b>@sum.ToString("# ##0")</b></td>
+                <td style="padding: 3px">@dt.ToString(formatData)</td>
+                <td style="padding: 3px; text-align: right">@Castka(item.Hotove)</td>
+                <td style="padding: 3px; text-align: right">@Castka(item.Karta)</td>
+                <td style="padding: 3px; text-align: right">@Castka(item.Ucet)</td>
+                @if (zobrazOstatni)
+                {
+                    <td style="padding: 3px; text-align: right">@Castka(item.Ostatni)</td>
+                }
+                <td style="padding: 3px; text-align: right">@Castka(item.Celkem)</td>
+                <td style="padding: 3px; text-align: right">@Castka(item.Eet)</td>
             </tr>
-        </tbody>
-    </table>
-}
-else if (type == "y")
-{
-
-    <div class="btn-group" role="group" aria-label="Basic example">
-        <a href="/Admin/Setting/Sales/y" class="btn btn-outline-primary btn-sm" role="button" aria-pressed="true">Roční</a>
-        <a href="/Admin/Setting/Sales/m" class="btn btn-outline-primary btn-sm" role="button" aria-pressed="true">Měsíční</a>
-        <a href="/Admin/Setting/Sales" class="btn btn-outline-primary btn-sm active" role="button" aria-pressed="true">Za den</a>
-    </div>
-    <h4 style="margin: 5px">Tržby za pokladnu: @Model.Pobocka.PokladnaId a rok @Model.CurrentDate.ToString("yyyy") </h4>
-    <table class="table table-sm" style="max-width: 200px">
+        }
         <tr>
-            <th>
-                Datum
-            </th>
-            <th>
-                Částka
-            </th>
-        </tr>
-        <tbody>
-            @foreach (var item in kp)
+            <td style="padding: 3px;"><b>Celkem</b></td>
+            <td style="padding: 3px; text-align: right"><b>@Castka(celkem.Hotove)</b></td>
+            <td style="padding: 3px; text-align: right"><b>@Castka(celkem.Karta)</b></td>
+            <td style="padding: 3px; text-align: right"><b>@Castka(celkem.Ucet)</b></td>
+            @if (zobrazOstatni)
             {
-                sum = sum + item.Value;
-                DateTime dt = DateTime.Parse(@item.Key);
-                <tr>
-                    <td style="padding: 3px">@dt.ToString("MM.yyyy")</td>
-                    <td style="padding: 3px; text-align: right">@item.Value.ToString("# ##0")</td>
-                </tr>
+                <td style="padding: 3px; text-align: right"><b>@Castka(celkem.Ostatni)</b></td>
             }
-            <tr>
-                <td style="padding: 3px;">Celkem</td>
-                <td style="padding: 3px; text-align: right"><b>@sum.ToString("# ##0")</b></td>
-            </tr>
-        </tbody>
-    </table>
-}
-else
-{
-
-    <div class="btn-group" role="group" aria-label="Basic example">
-        <a href="/Admin/Setting/Sales/y" class="btn btn-outline-primary btn-sm" role="button" aria-pressed="true">Roční</a>
-        <a href="/Admin/Setting/Sales/m" class="btn btn-outline-primary btn-sm" role="button" aria-pressed="true">Měsíční</a>
-        <a href="/Admin/Setting/Sales" class="btn btn-outline-primary btn-sm active" role="button" aria-pressed="true">Za den</a>
-    </div>
-    <h4 style="margin: 5px">Tržby za pokladnu: @Model.Pobocka.PokladnaId a den @Model.CurrentDate.ToString("dd.MM.yyyy") : @kp.FirstOrDefault().Value</h4>
-
-}
+            <td style="padding: 3px; text-align: right"><b>@Castka(celkem.Celkem)</b></td>
+            <td style="padding: 3px; text-align: right"><b>@Castka(celkem.Eet)</b></td>
+        </tr>
+    </tbody>
+</table>
 
 @section Scripts{
     <script>
         $(document).ready(function () {
-
-
 
             var page = "/Admin/Home/SetDate";
             var parsedDate = new Date('@Model.CurrentDate.ToString("yyyy-MM-dd")');
@@ -111,10 +113,8 @@ else
                         window.location.href = page + '?dat=' + dateText;
                     }
                 }).datepicker("setDate", parsedDate);
-            }); /**/
-
+            });
 
         });
     </script>
 }
-

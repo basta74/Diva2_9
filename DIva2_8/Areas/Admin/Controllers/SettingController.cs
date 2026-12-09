@@ -950,7 +950,7 @@ namespace Diva2Web.Areas.Admin.Controllers
 
             aa.ShowCalendar = true;
 
-            List<KeyValuePair<string, int>> kp = new List<KeyValuePair<string, int>>();
+            List<Diva2.Core.Model.Money.TrzbaRadek> kp;
 
             if (id == "m")
             {

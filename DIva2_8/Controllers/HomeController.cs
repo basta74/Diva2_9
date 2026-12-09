@@ -464,6 +464,13 @@ namespace Diva2.Controllers
                             js.MsgAdd($"Platba nerealizovana");
                             continue;
                         }
+
+                        // opakovane potvrzeni od Pays - kredit uz byl pripsan
+                        if (gp.AddedCredit)
+                        {
+                            js.MsgAdd($"Kredit uz byl pripsan, opakovane potvrzeni se preskakuje");
+                            continue;
+                        }
                         PlatbaBase plb = new PlatbaBase();
                         js.MsgAdd($"Hledá se platba item:{gp.ItemId} type:{gp.TypeId}");
                         if (gp.TypeId == 1 || gp.TypeId == 2)

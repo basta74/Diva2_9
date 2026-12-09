@@ -137,79 +137,44 @@ namespace Diva2.Services.Managers.Platby
 
         }
 
-        public List<KeyValuePair<string, int>> GetTrzbyRok(int poklId, int rok)
+        public List<Diva2.Core.Model.Money.TrzbaRadek> GetTrzbyRok(int poklId, int rok)
         {
-
-            List<KeyValuePair<string, int>> kp = new List<KeyValuePair<string, int>>();
-
-
-            var data = repTransUser.Table.Where(d => d.PokladnaId == poklId && d.Datum.Year == rok && d.Status == "+").Select(d => new { Datum = d.Datum, sum = d.Castka.Value }).ToList();
-
-            var query = from pro in data
-                        group pro by pro.Datum.ToString("yyyy-MM") into g
-                        select new
-                        {
-                            date = g.Key,
-                            suma = g.Sum(d => d.sum)
-                        };
-
-            foreach (var o in query)
-            {
-                kp.Add(new KeyValuePair<string, int>(o.date, o.suma));
-            }
-
-            return kp;
-
+            var q = repTransUser.Table.Where(d => d.PokladnaId == poklId && d.Datum.Year == rok && d.Status == "+");
+            return SectiTrzby(q, "yyyy-MM");
         }
 
-        public List<KeyValuePair<string, int>> GetTrzbyMesic(int poklId, int rok, int mes)
+        /// <summary>
+        /// Sečte tržby po dnech / měsících a rozdělí je podle způsobu platby.
+        /// ZBanky = 1 se počítá jako účet (starší platby Pays mají doPokladny = 0).
+        /// </summary>
+        private static List<Diva2.Core.Model.Money.TrzbaRadek> SectiTrzby(IQueryable<UserTransakce> q, string format)
         {
+            var data = q.Select(d => new { d.Datum, d.DoPokladny, d.ZBanky, Castka = d.Castka ?? 0 }).ToList();
 
-            List<KeyValuePair<string, int>> kp = new List<KeyValuePair<string, int>>();
-
-
-            var data = repTransUser.Table.Where(d => d.PokladnaId == poklId && d.Datum.Year == rok && d.Datum.Month == mes && d.Status == "+").Select(d => new { Datum = d.Datum, sum = d.Castka.Value }).ToList();
-
-            var query = from pro in data
-                        group pro by pro.Datum.ToString("yyyy-MM-dd") into g
-                        select new
-                        {
-                            date = g.Key,
-                            suma = g.Sum(d => d.sum)
-                        };
-
-            foreach (var o in query)
-            {
-                kp.Add(new KeyValuePair<string, int>(o.date, o.suma));
-            }
-
-            return kp;
-
+            return data
+                .GroupBy(d => d.Datum.ToString(format))
+                .OrderBy(g => g.Key)
+                .Select(g => new Diva2.Core.Model.Money.TrzbaRadek
+                {
+                    Datum = g.Key,
+                    Ucet = g.Where(d => d.ZBanky || d.DoPokladny == ZpusobPlatby.Ucet).Sum(d => d.Castka),
+                    Hotove = g.Where(d => !d.ZBanky && d.DoPokladny == ZpusobPlatby.Hotove).Sum(d => d.Castka),
+                    Karta = g.Where(d => !d.ZBanky && d.DoPokladny == ZpusobPlatby.Karta).Sum(d => d.Castka),
+                    Ostatni = g.Where(d => !d.ZBanky && d.DoPokladny == ZpusobPlatby.Zadna).Sum(d => d.Castka)
+                })
+                .ToList();
         }
 
-        public List<KeyValuePair<string, int>> GetTrzbyDen(int poklId, DateTime dt)
+        public List<Diva2.Core.Model.Money.TrzbaRadek> GetTrzbyMesic(int poklId, int rok, int mes)
         {
+            var q = repTransUser.Table.Where(d => d.PokladnaId == poklId && d.Datum.Year == rok && d.Datum.Month == mes && d.Status == "+");
+            return SectiTrzby(q, "yyyy-MM-dd");
+        }
 
-            List<KeyValuePair<string, int>> kp = new List<KeyValuePair<string, int>>();
-
-
-            var data = repTransUser.Table.Where(d => d.PokladnaId == poklId && d.Datum.Date == dt.Date && d.Status == "+").Select(d => new { Datum = d.Datum, sum = d.Castka.Value }).ToList();
-
-            var query = from pro in data
-                        group pro by pro.Datum.ToString("yyyy-MM-dd") into g
-                        select new
-                        {
-                            date = g.Key,
-                            suma = g.Sum(d => d.sum)
-                        };
-
-            foreach (var o in query)
-            {
-                kp.Add(new KeyValuePair<string, int>(o.date, o.suma));
-            }
-
-            return kp;
-
+        public List<Diva2.Core.Model.Money.TrzbaRadek> GetTrzbyDen(int poklId, DateTime dt)
+        {
+            var q = repTransUser.Table.Where(d => d.PokladnaId == poklId && d.Datum.Date == dt.Date && d.Status == "+");
+            return SectiTrzby(q, "yyyy-MM-dd");
         }
 
         public IList<Zakaznik> GetByCountOrder(DateTime date)

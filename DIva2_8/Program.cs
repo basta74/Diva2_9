@@ -75,6 +75,7 @@ builder.Services.AddDiva2PlatformServices();
 builder.Services.AddDiva2ReservationServices();
 builder.Services.AddSingleton<IPushNotificationProvider, FirebasePushNotificationProvider>();
 builder.Services.AddHostedService<NotificationDispatchWorker>();
+builder.Services.AddHostedService<EetResendWorker>();
 
 // webová implementace kontextu zůstává ve webové aplikaci
 builder.Services.AddScoped<IWorkContext, WebWorkContext>();

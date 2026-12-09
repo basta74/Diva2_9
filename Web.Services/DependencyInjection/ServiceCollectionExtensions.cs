@@ -11,6 +11,7 @@ using Diva2.Services.Managers.Setting;
 using Diva2.Services.Managers.Users;
 using Diva2.Services.Managers.Videa;
 using Diva2.Services.Managers.Notifications;
+using Diva2.Services.Managers.Eet;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Diva2.Services.DependencyInjection;
@@ -55,6 +56,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPageService, PageService>();
         services.AddScoped<IVideoService, VideoService>();
         services.AddScoped<ICalendarService, CalendarService>();
+        services.AddSingleton<EetNastaveniStore>();
+        services.AddScoped<I_EetService, EetService>();
 
         return services;
     }
